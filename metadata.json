@@ -1,0 +1,6 @@
+{
+  "name": "Aura Stream",
+  "description": "A professional platform for artists to upload, manage, and stream their albums, music tracks, and videos with Firebase-powered storage.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

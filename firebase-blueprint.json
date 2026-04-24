@@ -1,0 +1,76 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile information",
+      "type": "object",
+      "properties": {
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "isArtist": { "type": "boolean" },
+        "bio": { "type": "string" }
+      },
+      "required": ["displayName", "email"]
+    },
+    "Album": {
+      "title": "Album",
+      "description": "An album containing multiple tracks",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "artistId": { "type": "string" },
+        "coverUrl": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "genre": { "type": "string" }
+      },
+      "required": ["title", "artistId"]
+    },
+    "Track": {
+      "title": "Track",
+      "description": "An individual music track",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "albumId": { "type": "string" },
+        "artistId": { "type": "string" },
+        "audioUrl": { "type": "string" },
+        "duration": { "type": "number" },
+        "trackNumber": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "albumId", "artistId", "audioUrl"]
+    },
+    "Video": {
+      "title": "Video",
+      "description": "A video content upload",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "artistId": { "type": "string" },
+        "videoUrl": { "type": "string" },
+        "thumbUrl": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "artistId", "videoUrl"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles"
+    },
+    "/albums/{albumId}": {
+      "schema": "Album",
+      "description": "Albums collection"
+    },
+    "/albums/{albumId}/tracks/{trackId}": {
+      "schema": "Track",
+      "description": "Tracks within an album"
+    },
+    "/videos/{videoId}": {
+      "schema": "Video",
+      "description": "Videos collection"
+    }
+  }
+}

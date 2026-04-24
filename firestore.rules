@@ -1,0 +1,82 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() { return request.auth != null; }
+    function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+
+    // --- Entity Specific Validations ---
+    function isValidUser(data) {
+      return data.displayName is string && data.displayName.size() > 0 && data.displayName.size() <= 100
+          && data.email is string && data.email.size() > 0 && data.email.size() <= 100
+          && (data.get('photoUrl', null) == null || data.photoUrl is string)
+          && (data.get('isArtist', null) == null || data.isArtist is bool);
+    }
+
+    function isValidAlbum(data) {
+      return data.title is string && data.title.size() > 0 && data.title.size() <= 200
+          && isOwner(data.artistId)
+          && data.coverUrl is string && data.coverUrl.size() > 0
+          && data.createdAt == request.time;
+    }
+
+    function isValidTrack(data) {
+      return data.title is string && data.title.size() > 0 && data.title.size() <= 200
+          && isOwner(data.artistId)
+          && isValidId(data.albumId)
+          && data.audioUrl is string && data.audioUrl.size() > 0
+          && data.trackNumber is int && data.trackNumber >= 1
+          && data.createdAt == request.time;
+    }
+
+    function isValidVideo(data) {
+      return data.title is string && data.title.size() > 0 && data.title.size() <= 200
+          && isOwner(data.artistId)
+          && data.videoUrl is string && data.videoUrl.size() > 0
+          && data.createdAt == request.time;
+    }
+
+    // --- Matches ---
+
+    match /users/{userId} {
+      allow get: if isSignedIn();
+      allow list: if isSignedIn() && resource.data.displayName.size() > 0;
+      allow create: if isOwner(userId) && isValidUser(incoming());
+      allow update: if isOwner(userId) && isValidUser(incoming())
+                    && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'bio', 'isArtist']);
+    }
+
+    match /albums/{albumId} {
+      allow read: if true;
+      allow create: if isSignedIn() && isValidAlbum(incoming());
+      allow update: if isOwner(existing().artistId) && isValidAlbum(incoming())
+                    && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'coverUrl', 'genre']);
+      allow delete: if isOwner(existing().artistId);
+
+      match /tracks/{trackId} {
+        allow read: if true;
+        allow create: if isSignedIn() && isValidTrack(incoming())
+                      && get(/databases/$(database)/documents/albums/$(albumId)).data.artistId == request.auth.uid;
+        allow update: if isOwner(existing().artistId) && isValidTrack(incoming())
+                      && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'trackNumber']);
+        allow delete: if isOwner(existing().artistId);
+      }
+    }
+
+    match /videos/{videoId} {
+      allow read: if true;
+      allow create: if isSignedIn() && isValidVideo(incoming());
+      allow update: if isOwner(existing().artistId) && isValidVideo(incoming())
+                    && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'videoUrl', 'thumbUrl']);
+      allow delete: if isOwner(existing().artistId);
+    }
+  }
+}
